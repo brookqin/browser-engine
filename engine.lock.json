@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "upstream": "https://github.com/anomalyco/opencode-rune",
+  "source_commit": "2f3114d433a17e55a5221431f8d2b3cc1d746713",
+  "engine_revision": 58,
+  "cef_version": "158.0.7",
+  "official_release_sequence": 36,
+  "targets": {
+    "macos-arm64": {
+      "filename": "OpenCode-Browser-Engine-158.0.7.58-macos-arm64.zip",
+      "size": 136934766,
+      "sha256": "cbc13f1649e330351ae5e8d2e8cb4f04237c0e305ffbd32199d230fa3bafac34",
+      "publisher_team": "5NZ4Q7NXJ4"
+    },
+    "windows-x64": {
+      "filename": "OpenCode-Browser-Engine-158.0.7.58-windows-x64.tar.zst",
+      "size": 151061324,
+      "sha256": "9740af60994bc837d44d85633caedbd0561598cd2e688b31bdc5a34cf5caf254"
+    }
+  }
+}

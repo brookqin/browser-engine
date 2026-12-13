@@ -1,0 +1,77 @@
+name: Verify and publish Playbook engine kit
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Verify signed ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: macos-arm64, runner: macos-15}
+          - {target: windows-x64, runner: windows-2025}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify and start the macOS engine
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests
+          exe="$(python3 scripts/engine.py "$RUNNER_TEMP/engine")"
+          python3 scripts/smoke-macos.py "$exe"
+      - name: Verify and start the sandboxed Windows engine
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m unittest discover -s tests
+          if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+          python scripts/engine.py "$env:RUNNER_TEMP/engine"
+          if ($LASTEXITCODE -ne 0) { throw 'Engine installation failed' }
+          $lock = Get-Content engine.lock.json -Raw | ConvertFrom-Json
+          $sha = [string]$lock.source_commit
+          if ($sha -cnotmatch '^[0-9a-f]{40}$') { throw 'Missing upstream source pin' }
+          $probe = Join-Path $env:RUNNER_TEMP 'upstream-sandbox-smoke.ps1'
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/anomalyco/opencode-rune/$sha/.github/release/opencode-rune-verify-engine-windows-sandbox.ps1" -OutFile $probe
+          & $probe -EngineDir "$env:RUNNER_TEMP/engine/OpenCode Browser Engine"
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    concurrency: browser-engine-release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Publish installation kit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$(< VERSION)"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag already has a release; leaving it untouched."
+            exit 0
+          fi
+          kit="browser-engine-$tag-install-kit.zip"
+          git archive --format=zip --prefix="browser-engine-$tag/" -o "$RUNNER_TEMP/$kit" HEAD \
+            engine.lock.json scripts/engine.py README.md LICENSE
+          export GH_REPO="$GITHUB_REPOSITORY"
+          cd "$RUNNER_TEMP"
+          sha256sum "$kit" > SHA256SUMS
+          gh release create "$tag" "$kit" SHA256SUMS --target "$GITHUB_SHA" \
+            --title "$tag" --notes "Playbook installation kit for the signed macOS ARM64 and Windows x64 OpenCode engine. Downloads the pinned runtime from upstream."
