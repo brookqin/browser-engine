@@ -30,10 +30,9 @@ def main():
     src.mkdir(parents=True)
     git("init")
     git("remote", "add", "origin", lock["upstream"] + ".git")
-    git("sparse-checkout", "init", "--cone")
-    git("sparse-checkout", "set", "apps/browser-engine", "crates/browser-policy",
-        "crates/browser-pane", "crates/opencode-i18n")
-    git("fetch", "--depth=1", "--filter=blob:none", "origin", rev)
+    # The engine also includes sibling sources via Rust #[path], not only Cargo dependencies.
+    # Keep the pinned tree intact on CI; no source is copied into this packaging repository.
+    git("fetch", "--depth=1", "origin", rev)
     git("checkout", "--detach", "FETCH_HEAD")
     if git("rev-parse", "HEAD") != rev:
         raise RuntimeError("Unexpected upstream HEAD")

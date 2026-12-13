@@ -15,6 +15,6 @@
 
 ## 构建与发布
 
-- `Build unsigned source wrappers`：手动启动，原生 runner 拉取固定提交，复用上游脚本产出未签名 wrapper 开发包。不要把开发包作为供用户打开网页的生产版本。自编译成品需要自己的签名和发布验证；不关闭沙箱或系统安全检查。
+- `Build unsigned source wrappers`：打包输入变更自动触发，也可手动启动；原生 runner 浅拉固定提交的完整源码树，复用上游脚本产出未签名 wrapper 开发包。不要把开发包作为供用户打开网页的生产版本。自编译成品需要自己的签名和发布验证；不关闭沙箱或系统安全检查。
 - `Verify and publish Playbook engine kit`：两个原生 runner 验证签名包，并通过本地 IPC 加载合成网页。Windows 另运行固定版本的上游沙箱自检。检查通过后，main 按 `VERSION` 为新版本发布安装工具包和 SHA256SUMS。大体积运行时仍从上游下载。
 - [官方清单](https://anoma.ly/release/opencode-rune/browser-engine/stable.json) · [上游发布说明](https://github.com/anomalyco/opencode-rune/blob/dev/docs/releasing.md)。引擎及第三方依赖保留原许可；本仓库许可仅适用于本仓库脚本。
