@@ -1,5 +1,12 @@
 name: Build unsigned source wrappers
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/source-build.yml'
+      - 'scripts/build.py'
+      - 'engine.lock.json'
 permissions:
   contents: read
 jobs:

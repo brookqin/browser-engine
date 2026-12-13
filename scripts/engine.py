@@ -71,6 +71,7 @@ def verify_windows(app):
     # Pass the path as data, not as interpolated PowerShell source.
     script = r"""
 $ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1')
 $dir = $env:BROWSER_ENGINE_VERIFY_DIR
 $leaves = @()
 foreach ($name in @('opencode-browser-engine.exe','chrome_elf.dll','opencode-browser-engine.dll','libcef.dll')) {
@@ -90,7 +91,10 @@ try {
   if ($r.ReadUInt32() -ne 0x4550 -or $r.ReadUInt16() -ne 0x8664) { throw 'Expected a Windows x64 PE' }
 } finally { $f.Dispose() }
 """
-    env = dict(os.environ, BROWSER_ENGINE_VERIFY_DIR=str(app))
+    # A PowerShell 7 parent can pass its module directories to Windows PowerShell 5.1.
+    # Let the Windows PowerShell process set its own built-in module search path.
+    env = {key: value for key, value in os.environ.items() if key.casefold() != "psmodulepath"}
+    env["BROWSER_ENGINE_VERIFY_DIR"] = str(app)
     subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
                    env=env, check=True)
     return app / "opencode-browser-engine.exe"
